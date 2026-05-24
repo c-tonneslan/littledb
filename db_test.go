@@ -462,6 +462,36 @@ func TestCursorPrevFromSeek(t *testing.T) {
 	}
 }
 
+func TestSeekCrossesLeafBoundary(t *testing.T) {
+	// Insert enough keys to force multiple leaves, then seek a target that
+	// lands one past the end of an interior leaf. Used to return nil
+	// because descendSeek stopped at idx == count without walking to the
+	// next leaf.
+	db, _ := tempDB(t)
+	defer db.Close()
+	if err := db.Update(func(tx *Tx) error {
+		for i := 0; i < 2000; i++ {
+			if err := tx.Put([]byte(fmt.Sprintf("k%05d", i*2)), []byte("x")); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.View(func(tx *Tx) error {
+		c := tx.Cursor()
+		// k01001 sits between k01000 and k01002 (every key is even).
+		k, _ := c.Seek([]byte("k01001"))
+		if string(k) != "k01002" {
+			return fmt.Errorf("Seek(k01001) = %q, want k01002", k)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestRangeBounded(t *testing.T) {
 	db, _ := tempDB(t)
 	defer db.Close()

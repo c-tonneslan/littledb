@@ -56,7 +56,12 @@ func (c *Cursor) Seek(target []byte) (key, value []byte) {
 	}
 	c.descendSeek(c.tx.meta.root, target)
 	k, v := c.kv()
-	if k != nil && bytes.Compare(k, target) < 0 {
+	// descendSeek leaves the cursor at the binary-search insertion point
+	// inside one leaf. When every key in that leaf compares less than
+	// target the insertion point sits one past the end (idx == count) and
+	// kv returns nil, but the answer may still live in the next leaf to
+	// the right. Walking the cursor forward picks it up.
+	if k == nil {
 		return c.Next()
 	}
 	return k, v
