@@ -34,7 +34,7 @@ I wanted to actually understand how COW B+tree databases work, not just use one.
 1. The "swap atomically by writing one of two meta pages last" trick. It's how LMDB and BoltDB guarantee crash safety without a separate write-ahead log.
 2. The "free old pages when no reader can still see them" trick. It's how you do MVCC without a vacuum step.
 
-littledb does both. The whole thing is about a thousand lines of code split across six files.
+littledb does both. The whole thing is about 1,400 lines of code split across six files.
 
 ## How it works
 
